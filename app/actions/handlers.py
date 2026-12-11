@@ -5,6 +5,7 @@ import app.actions.client as client
 
 from datetime import datetime, timedelta, timezone
 from app.actions.configurations import (
+    DEFAULT_SUBJECT_TYPE,
     AuthenticateConfig,
     PullObservationsConfig, PullHistoricalObservationsConfig,
     get_auth_config
@@ -21,7 +22,7 @@ state_manager = IntegrationStateManager()
 DIGITANIMAL_BASE_URL = "https://digitanimalapp.com/api/"
 
 
-def transform(device):
+def transform(device, subject_type=DEFAULT_SUBJECT_TYPE):
     device_id = device.DEVICE_COLLAR
     recorded_at = device.DEVICE_TIME
 
@@ -36,7 +37,7 @@ def transform(device):
         "source_name": device_id,
         "source": device_id,
         "type": "tracking-device",
-        "subject_type": "vehicle",
+        "subject_type": subject_type,
         "recorded_at": recorded_at,
         "location": {
             "lat": lat,
@@ -101,12 +102,12 @@ async def action_pull_observations(integration, action_config: PullObservationsC
                     # Check if the device has new observations since the last pull
                     latest_device_datetime = datetime.fromisoformat(device_state["latest_device_datetime"])
                     if device.DEVICE_TIME > latest_device_datetime:
-                        observations.append(transform(device))
+                        observations.append(transform(device, subject_type=action_config.subject_type))
                     else:
                         logger.info(f"Filtering observation {device.DEVICE_TIME} for device {device.DEVICE_COLLAR}")
                 else:
                     # new observation
-                    observations.append(transform(device))
+                    observations.append(transform(device, subject_type=action_config.subject_type))
 
 
             if observations:
@@ -166,7 +167,9 @@ async def action_pull_historical_observations(integration, action_config: PullHi
             observations_extracted = 0
             logger.info(f"Found {len(devices_historical)} devices for integration {integration.id} Account: {auth_config.username}")
 
-            observations.extend(transform(device) for device in devices_historical)
+            observations.extend(
+                transform(device, subject_type=action_config.subject_type) for device in devices_historical
+            )
 
             if observations:
                 logger.info(f"Sending {len(observations)} observations to Gundi")
