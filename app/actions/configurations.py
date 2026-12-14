@@ -18,6 +18,16 @@ class AuthenticateConfig(AuthActionConfiguration, ExecutableActionMixin):
     )
 
 
+# The subject type Digitanimal observations have always carried.
+DEFAULT_SUBJECT_TYPE = "vehicle"
+
+
+def _subject_type_or_default(cls, value):
+    if isinstance(value, str):
+        value = value.strip()
+    return value or DEFAULT_SUBJECT_TYPE
+
+
 class PullObservationsConfig(PullActionConfiguration):
     gmt_offset: int = FieldWithUIOptions(
         0,
@@ -29,6 +39,18 @@ class PullObservationsConfig(PullActionConfiguration):
         ),
         description="Offset from GMT in hours (e.g., -5 for EST, +1 for CET). This is used to adjust the timestamps of the observations.",
     )
+    subject_type: str = pydantic.Field(
+        DEFAULT_SUBJECT_TYPE,
+        title="Subject type",
+        description=(
+            "The EarthRanger subject type given to livestock seen for the first time, for example cow "
+            "or sheep. Defaults to vehicle. Livestock already in EarthRanger keep their type."
+        ),
+    )
+
+    _blank_subject_type_is_the_default = pydantic.validator(
+        "subject_type", pre=True, allow_reuse=True
+    )(_subject_type_or_default)
 
 
 class PullHistoricalObservationsConfig(PullActionConfiguration, ExecutableActionMixin):
@@ -50,12 +72,25 @@ class PullHistoricalObservationsConfig(PullActionConfiguration, ExecutableAction
         ),
         description="Offset from GMT in hours (e.g., -5 for EST, +1 for CET). This is used to adjust the timestamps of the observations.",
     )
+    subject_type: str = pydantic.Field(
+        DEFAULT_SUBJECT_TYPE,
+        title="Subject type",
+        description=(
+            "The EarthRanger subject type given to livestock seen for the first time, for example cow "
+            "or sheep. Defaults to vehicle. Livestock already in EarthRanger keep their type."
+        ),
+    )
+
+    _blank_subject_type_is_the_default = pydantic.validator(
+        "subject_type", pre=True, allow_reuse=True
+    )(_subject_type_or_default)
 
     ui_global_options: GlobalUISchemaOptions = GlobalUISchemaOptions(
         order=[
             "start_date",
             "end_date",
-            "gmt_offset"
+            "gmt_offset",
+            "subject_type",
         ],
     )
 
